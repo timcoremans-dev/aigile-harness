@@ -45,9 +45,11 @@ It adds, without touching your own files: `AIGILE.md` (working agreements, impor
 (calls this repo's `gates.yml`), `examples/` (example maps) and `.aigile/config.toml`.
 Optional: `.importlinter` for architecture rules.
 
-While this repo is private, consumers need a token with read access to it (secret
-`harness-token`), and this repo's Actions settings must allow access from your other
-repositories.
+## Releases
+
+A release is a tag `vX.Y.Z` on `main`. `copier copy` takes the newest release, and
+`copier update` moves a project to a newer one, including the version of `gates.yml` its
+CI calls. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Develop
 

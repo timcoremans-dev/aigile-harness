@@ -9,10 +9,6 @@ on:
       src-dir: { type: string, default: src }
       tests-dir: { type: string, default: tests }
       harness-ref: { type: string, default: main }
-    secrets:
-      harness-token:
-        description: Read access to the harness repo while it is private
-        required: false
 
 permissions:
   contents: read
@@ -52,7 +48,6 @@ jobs:
           repository: timcoremans-dev/aigile-harness
           ref: ${{ inputs.harness-ref }}
           path: .aigile-harness
-          token: ${{ secrets.harness-token || github.token }}
       - uses: actions/setup-python@v5
         with: { python-version: "${{ inputs.python-version }}" }
       - run: pip install --quiet ./.aigile-harness

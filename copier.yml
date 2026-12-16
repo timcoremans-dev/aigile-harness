@@ -36,10 +36,6 @@ owner:
   type: str
   help: GitHub user or team that owns the gate configuration (CODEOWNERS)
   default: "@timcoremans-dev"
-harness_ref:
-  type: str
-  help: Version of the harness CI workflow and pytest plugin to use
-  default: main
 
 # Optional modules
 ready_buffer:

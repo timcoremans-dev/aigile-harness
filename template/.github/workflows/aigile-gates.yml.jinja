@@ -1,5 +1,8 @@
+{% set harness_ref = _commit if (_commit and _commit.startswith('v') and '-g' not in _commit) else 'main' -%}
 # AIgile Harness quality gates. The rules live in the harness repo, so they update in one
-# place; this file only calls them. Make every job a required check in the branch ruleset.
+# place; this file only calls them. The harness version is the release this project was
+# copied or last updated from; `copier update` moves it.
+# Make every job a required check in the branch ruleset.
 name: aigile-gates
 
 on:

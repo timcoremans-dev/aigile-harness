@@ -100,3 +100,16 @@ def test_applying_to_an_existing_project_keeps_its_own_files(tmp_path: Path) -> 
     assert (tmp_path / "pyproject.toml").read_text() == "[project]\nname = 'sgm'\n"
     assert (tmp_path / "CLAUDE.md").read_text() == "# SGM\n"
     assert (tmp_path / "AIGILE.md").is_file()
+
+
+def test_ci_uses_the_harness_release_the_project_was_copied_from(tmp_path: Path) -> None:
+    import shutil
+
+    harness = tmp_path / "harness"
+    shutil.copytree(HARNESS, harness, ignore=shutil.ignore_patterns(".venv", "*.egg-info", "__pycache__"))
+    subprocess.run(["git", "-C", str(harness), "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qam", "x", "--allow-empty"], check=True)
+    subprocess.run(["git", "-C", str(harness), "tag", "v9.8.7"], check=True)
+    dst = tmp_path / "project"
+    run_copy(str(harness), dst, data=ANSWERS, defaults=True, unsafe=True, quiet=True)
+    workflow = yaml.safe_load((dst / ".github/workflows/aigile-gates.yml").read_text())
+    assert workflow["jobs"]["gates"]["uses"].endswith("/gates.yml@v9.8.7")
