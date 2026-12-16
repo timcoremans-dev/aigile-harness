@@ -3,8 +3,8 @@
 The map file is the master copy (examples/<KEY>-<n>.md); the board is a generated view.
 Standard library only, so the plugin's hooks run without installing anything.
 
-    python example_map.py board examples/SGM-12.md -o board.html
-    python example_map.py check examples/SGM-12.md
+    python3 example_map.py board examples/<KEY>-<n>.md -o board.html
+    python3 example_map.py check examples/<KEY>-<n>.md
 """
 
 from __future__ import annotations
@@ -89,9 +89,9 @@ def gherkin_blockers(m: ExampleMap) -> list[str]:
     problems = []
     open_qs = [q.id for q in m.questions if q.open]
     if open_qs:
-        noun = "question" if len(open_qs) == 1 else "questions"
+        noun, pronoun = ("question", "it") if len(open_qs) == 1 else ("questions", "them")
         problems.append(
-            f"{m.story} has {len(open_qs)} open {noun}: {', '.join(open_qs)}. Answer it before writing Gherkin."
+            f"{m.story} has {len(open_qs)} open {noun}: {', '.join(open_qs)}. Answer {pronoun} before writing Gherkin."
         )
     if m.status != "approved" or not m.approved_by:
         problems.append(f"{m.story} is not approved by the PO yet (status: {m.status}).")
@@ -170,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     m = parse(Path(args.map).read_text(encoding="utf-8"))
     if args.command == "board":
         out = Path(args.output or Path(args.map).with_suffix(".html"))
-        out.write_text(board(m), encoding="utf-8")
+        out.write_text(board(m) + "\n", encoding="utf-8")
         print(out)
         return 0
     problems = gherkin_blockers(m)

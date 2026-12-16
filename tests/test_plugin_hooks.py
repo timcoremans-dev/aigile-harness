@@ -1,9 +1,12 @@
 """The plugin's own hooks, run as Claude Code runs them: a JSON payload on stdin."""
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 PLUGIN = Path(__file__).resolve().parents[1] / "plugin"
 
@@ -14,10 +17,19 @@ APPROVED = (
 OPEN = APPROVED.replace("- [x] **Q1:**", "- [ ] **Q1:**")
 
 
-def hook(name: str, payload: dict, project: Path) -> subprocess.CompletedProcess[str]:
+# The hooks run on whatever `python3` the machine has: macOS ships 3.9.
+PYTHONS = [sys.executable] + [p for p in [shutil.which("python3.9")] if p]
+
+
+@pytest.fixture(params=PYTHONS, ids=lambda p: Path(p).name)
+def python(request: pytest.FixtureRequest) -> str:
+    return request.param
+
+
+def hook(name: str, payload: dict, project: Path, python: str = sys.executable) -> subprocess.CompletedProcess[str]:
     env = {"CLAUDE_PROJECT_DIR": str(project), "PATH": "/usr/bin:/bin", "CLAUDE_PLUGIN_ROOT": str(PLUGIN)}
     return subprocess.run(
-        [sys.executable, str(PLUGIN / "hooks" / name)],
+        [python, str(PLUGIN / "hooks" / name)],
         input=json.dumps(payload),
         capture_output=True,
         text=True,
@@ -170,3 +182,34 @@ def test_without_the_harness_in_the_project_the_hooks_stay_out_of_the_way(tmp_pa
         env={"CLAUDE_PROJECT_DIR": str(tmp_path), "PATH": "/usr/bin:/bin"},
     )
     assert result.returncode == 0
+
+
+def test_the_gherkin_gate_works_on_every_supported_python(tmp_path, python):
+    project = project_with(tmp_path, OPEN)
+    (project / ".aigile").mkdir()
+    (project / ".aigile" / "config.toml").write_text('[project]\nstory_key_prefix = "SGM"\nfeatures_dir = "features"\n')
+    result = hook("gherkin_gate.py", write(project, "features/a.feature", FEATURE), project, python)
+    assert decision(result) == "deny", result.stderr
+    assert "open question: Q1" in result.stdout
+
+
+def test_the_session_start_works_on_every_supported_python(tmp_path, python):
+    project = project_with(tmp_path, OPEN)
+    result = hook("session_start.py", {"hook_event_name": "SessionStart"}, project, python)
+    assert result.returncode == 0, result.stderr
+    assert "SGM-12 has 1 open question: Q1" in result.stdout
+
+
+def test_a_gate_that_crashes_blocks_instead_of_letting_the_write_through(tmp_path):
+    project = project_with(tmp_path, APPROVED)
+    (project / ".aigile").mkdir()
+    (project / ".aigile" / "config.toml").write_text("[project\nbroken")
+    result = hook("gherkin_gate.py", write(project, "features/a.feature", FEATURE), project)
+    assert decision(result) == "deny"
+    assert "could not run" in result.stdout
+
+
+def test_several_open_questions_are_named_in_the_plural(tmp_path):
+    project = project_with(tmp_path, OPEN.replace("## Questions\n\n", "## Questions\n\n- [ ] **Q2:** r\n"))
+    result = hook("gherkin_gate.py", write(project, "features/a.feature", FEATURE), project)
+    assert "2 open questions: Q2, Q1. Answer them before writing Gherkin." in result.stdout

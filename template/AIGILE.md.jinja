@@ -35,3 +35,22 @@ timcoremans-dev/aigile-harness`. Use its skills `example-mapping`, `gherkin-from
 
 Branch `<type>/{{ story_key_prefix }}-n-slug`; commits and PR titles `<type>({{ story_key_prefix }}-n): …`
 (Conventional Commits). The red-run log `.aigile/tdd-log.jsonl` is committed with the change.
+
+## Setup notes
+
+- Register the Gherkin tags in your pytest settings, so `@wip` scenarios are skipped and
+  story and example tags don't warn:
+
+  ```toml
+  [tool.pytest.ini_options]
+  addopts = "-m 'not wip'"
+  markers = ["wip: scenario approved but not built yet"]
+  filterwarnings = ["ignore::pytest.PytestUnknownMarkWarning"]
+  ```
+
+- Add `aigile-harness` to your dev dependencies, so every test run is recorded in
+  `.aigile/tdd-log.jsonl`.
+- A scenario that is already green when its `@wip` is removed is fine, because earlier
+  code covers it. Say so in the PR; the red-run evidence is per test, not per scenario.
+- Allowed shell commands are matched one at a time: prefer separate commands over
+  `a; b` chains.

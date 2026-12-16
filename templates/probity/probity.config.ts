@@ -5,7 +5,10 @@ const protectedPaths = [/\/\.github\//, /\/\.claude\/(settings|hooks)/, /\/\.pre
 const protectGates: Rule = (action) => {
   if (action.kind === 'write' && protectedPaths.some((p) => p.test(action.path)))
     return { kind: 'violation', reason: 'AIgile Harness: gate configuration is human-owned. Propose the change to the human instead of editing it.' }
-  if (action.kind === 'command' && /(\.github\/|\.pre-commit-config|probity\.config|pyproject\.toml)/.test(action.command) && /(>|sed -i|tee|mv |rm |cp )/.test(action.command))
+  // Only writes that target a protected path: reading one (cat, grep, 2>/dev/null) stays allowed.
+  const gatePath = String.raw`(\.github\/|\.pre-commit-config|probity\.config|pyproject\.toml)`
+  const shellWrite = new RegExp(String.raw`(>>?\s*\S*${gatePath}|\b(sed\s+-i|tee|mv|rm|cp|truncate|chmod)\b[^|;&]*${gatePath})`)
+  if (action.kind === 'command' && shellWrite.test(action.command))
     return { kind: 'violation', reason: 'AIgile Harness: no shell edits to gate configuration.' }
   return { kind: 'pass' }
 }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from _harness import deny, payload, project_dir, relative, settings
+from _harness import deny, gate, payload, project_dir, relative, settings
 from example_map import gherkin_blockers, parse
 
 
@@ -33,4 +33,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    gate(main)
