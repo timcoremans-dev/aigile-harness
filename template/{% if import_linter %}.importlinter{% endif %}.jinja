@@ -1,0 +1,12 @@
+# AIgile Harness architecture rules (import-linter). Human-owned. Adjust the layers to
+# your architecture; the default is ports and adapters: outer layers may import inner ones.
+[importlinter]
+root_package = {{ package_name }}
+
+[importlinter:contract:layers]
+name = Ports and adapters
+type = layers
+layers =
+    {{ package_name }}.adapters
+    {{ package_name }}.application
+    {{ package_name }}.domain

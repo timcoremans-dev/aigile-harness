@@ -1,0 +1,10 @@
+# AIgile Harness lint and format rules. Human-owned. A suppression needs a reason on the
+# same line: `# noqa: F401 reason: re-exported for the public API`.
+target-version = "py{{ python_version | replace('.', '') }}"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PT", "RUF", "C90"]
+
+[lint.mccabe]
+max-complexity = 10

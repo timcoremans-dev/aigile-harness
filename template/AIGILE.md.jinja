@@ -1,0 +1,34 @@
+# Working agreements: AIgile Harness
+
+{{ project_name }} uses the AIgile Harness. Import this file from `CLAUDE.md` with
+`@AIGILE.md`. Project-specific agreements stay in `CLAUDE.md`. Managed by `copier update`.
+
+## Flow per story
+
+1. **Story** in the backlog, with a key `{{ story_key_prefix }}-n`.
+2. **Example mapping** in `examples/{{ story_key_prefix }}-n.md`: rules, examples, questions. No
+   Gherkin while a question is open; more than 6 rules means propose a split; the PO
+   approves the map.
+3. **Gherkin** in `{{ features_dir }}/<capability>/<behaviour>.feature`: a living specification by
+   capability, never by story. Each new or changed scenario carries `@{{ story_key_prefix }}-n`, the
+   example IDs it covers and `@wip`. The PO approves the diff; it merges on its own PR.
+4. **Plan**, with an ADR in `docs/adr/` when the architecture changes.
+5. **TDD**: one failing test at a time, run it, then the minimum code. After an import
+   error, write a stub first, run again for an assertion failure, then implement.
+   Production code is edited only with the edit tools, never through the shell.
+6. **Review** by a separate AI reviewer before any human sees the PR.
+7. **Merge** once every gate is green{% if human_merge_required %}; a human merges every code PR{% else %}; the agent may merge once the AI review is resolved{% endif %}.
+
+## Rules the agent never breaks
+
+- Never edit gate configuration: `.github/`, `.aigile/config.toml`,
+  `.pre-commit-config.yaml`, `ruff.toml`, `mypy.ini`, `probity.config.ts`,
+  `.claude/settings.json`. Propose the change to a human instead.
+- Never record a human approval (example map, Gherkin, merge).
+- A suppression (`noqa`, `type: ignore`, `skip`, `xfail`) needs a reason on the same line.
+- An override of any gate needs a human's reason and is logged in the quality report.
+
+## Traceability
+
+Branch `<type>/{{ story_key_prefix }}-n-slug`; commits and PR titles `<type>({{ story_key_prefix }}-n): …`
+(Conventional Commits). The red-run log `.aigile/tdd-log.jsonl` is committed with the change.
