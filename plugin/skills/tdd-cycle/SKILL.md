@@ -37,4 +37,6 @@ map). Without it, removing `@wip` is blocked: go back to `gherkin-from-map`.
 - Commit without the updated `.aigile/tdd-log.jsonl`.
 
 If the TDD gate blocks a step you believe is right, stop and tell the human which step
-and why; a human decides on an override.
+and why; a human decides on an override. On the PR, an override is an entry in
+`.aigile/overrides.toml` (see AIGILE.md, "Escape hatch"): draft it for the human with
+the gate, the finding and a one-line reason, but never write that file yourself.

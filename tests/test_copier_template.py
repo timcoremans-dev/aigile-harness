@@ -81,6 +81,7 @@ def test_codeowners_protects_every_gate_file(project: Path) -> None:
     for path in [
         "/.github/",
         "/.aigile/config.toml",
+        "/.aigile/overrides.toml",
         "/.pre-commit-config.yaml",
         "/ruff.toml",
         "/mypy.ini",
@@ -169,3 +170,32 @@ def test_the_hooks_read_the_rendered_settings_on_python_3_9(project: Path) -> No
         env={"CLAUDE_PROJECT_DIR": str(project), "PATH": "/usr/bin:/bin"},
     )
     assert "SGM-1 has no example map" in result.stdout, result.stderr
+
+
+def test_ci_may_post_the_quality_report_on_the_pr(project: Path) -> None:
+    workflow = yaml.safe_load((project / ".github/workflows/aigile-gates.yml").read_text())
+    assert workflow["permissions"]["pull-requests"] == "write"
+
+
+def test_mutation_testing_is_opt_in(project: Path, tmp_path: Path) -> None:
+    def mutation(dst: Path) -> bool:
+        return yaml.safe_load((dst / ".github/workflows/aigile-gates.yml").read_text())["jobs"]["gates"]["with"][
+            "mutation"
+        ]
+
+    assert mutation(project) is False
+    assert mutation(render(tmp_path, mutation_testing=True)) is True
+
+
+def test_the_agent_may_not_write_overrides_or_the_evidence_logs(project: Path) -> None:
+    rules = (project / "probity.config.ts").read_text()
+    for name in ["overrides", "gate-log", "tdd-log"]:
+        assert name in rules
+
+
+def test_the_gates_workflow_has_a_report_after_every_gate() -> None:
+    gates = yaml.safe_load((HARNESS / ".github/workflows/gates.yml").read_text())
+    report = gates["jobs"]["report"]
+    assert set(report["needs"]) == set(gates["jobs"]) - {"report"}
+    assert report["permissions"]["pull-requests"] == "write"
+    assert "always()" in report["if"]

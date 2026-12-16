@@ -10,8 +10,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
 import traceback
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -62,7 +64,33 @@ def settings(project: Path) -> dict:
     return {**DEFAULTS, **found}
 
 
-def deny(reason: str) -> None:
+def log_block(project: Path, gate_name: str, reason: str) -> None:
+    """Append a block to .aigile/gate-log.jsonl, for the harness metrics. Never blocks itself."""
+    try:
+        branch = subprocess.run(
+            ["git", "-C", str(project), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True
+        ).stdout.strip()
+        if not branch or branch == "HEAD":
+            branch = subprocess.run(
+                ["git", "-C", str(project), "symbolic-ref", "--short", "HEAD"], capture_output=True, text=True
+            ).stdout.strip()
+        entry = {
+            "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),  # noqa: UP017  # reason: hooks run on Python 3.9
+            "gate": gate_name,
+            "reason": reason,
+            "branch": branch,
+        }
+        log = project / ".aigile" / "gate-log.jsonl"
+        log.parent.mkdir(exist_ok=True)
+        with log.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(entry) + "\n")
+    except OSError:
+        traceback.print_exc(file=sys.stderr)
+
+
+def deny(reason: str, project: Path | None = None, gate_name: str = "") -> None:
+    if project is not None and gate_name:
+        log_block(project, gate_name, reason)
     print(
         json.dumps(
             {

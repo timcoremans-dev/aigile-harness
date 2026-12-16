@@ -2,12 +2,12 @@
 import { defineConfig, enforceTdd, forbidContentPattern, forbidCommandPattern, type Rule } from '@nizos/probity'
 
 // Tamper protection: gate configuration is human-owned.
-const protectedPaths = [/\/\.github\//, /\/\.claude\/(settings|hooks)/, /\/\.pre-commit-config\.yaml$/, /\/\.aigile\/config\.toml$/, /\/\.copier-answers\.yml$/, /\/(ruff\.toml|mypy\.ini|\.markdownlint-cli2\.yaml|\.importlinter)$/, /\/probity\.config\.ts$/]
+const protectedPaths = [/\/\.github\//, /\/\.claude\/(settings|hooks)/, /\/\.pre-commit-config\.yaml$/, /\/\.aigile\/(config\.toml|overrides\.toml|gate-log\.jsonl|tdd-log\.jsonl)$/, /\/\.copier-answers\.yml$/, /\/(ruff\.toml|mypy\.ini|\.markdownlint-cli2\.yaml|\.importlinter)$/, /\/probity\.config\.ts$/]
 const protectGates: Rule = (action) => {
   if (action.kind === 'write' && protectedPaths.some((p) => p.test(action.path)))
     return { kind: 'violation', reason: 'AIgile Harness: gate configuration is human-owned. Propose the change to the human instead of editing it.' }
   // Only writes that target a protected path: reading one (cat, grep, 2>/dev/null) stays allowed.
-  const gatePath = String.raw`(\.github\/|\.pre-commit-config|probity\.config|\.aigile\/config|ruff\.toml|mypy\.ini)`
+  const gatePath = String.raw`(\.github\/|\.pre-commit-config|probity\.config|\.aigile\/(config|overrides|gate-log|tdd-log)|ruff\.toml|mypy\.ini)`
   const shellWrite = new RegExp(String.raw`(>>?\s*\S*${gatePath}|\b(sed\s+-i|tee|mv|rm|cp|truncate|chmod)\b[^|;&]*${gatePath})`)
   if (action.kind === 'command' && shellWrite.test(action.command))
     return { kind: 'violation', reason: 'AIgile Harness: no shell edits to gate configuration.' }

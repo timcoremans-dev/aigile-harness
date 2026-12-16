@@ -9,7 +9,9 @@ on:
       src-dir: { type: string, default: src }
       tests-dir: { type: string, default: tests }
       harness-ref: { type: string, default: main }
+      mutation: { type: boolean, default: false }
 
+# The report job also needs pull-requests: write, which the caller must grant.
 permissions:
   contents: read
 
@@ -31,28 +33,99 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "${{ inputs.python-version }}" }
-      - run: pip install --quiet -e ".[dev]"
-      - run: python -m pytest -q -p no:aigile_tdd
+      - run: pip install --quiet -e ".[dev]" pytest-cov diff-cover
+      - run: python -m pytest -q -p no:aigile_tdd --cov="${{ inputs.src-dir }}" --cov-report=xml
+      - name: Coverage of the changed lines (measured, not a gate)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: diff-cover coverage.xml --compare-branch "origin/${{ github.base_ref }}" --json-report diff-cover.json
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'pull_request'
+        with: { name: aigile-diff-cover, path: diff-cover.json, if-no-files-found: ignore }
 
-  tdd-evidence:
-    name: TDD red-run evidence
+  aigile-checks:
+    name: suppressions, examples to scenarios, TDD red-run evidence
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }  # the harness tooling itself
+      - run: pip install --quiet "aigile-harness @ git+https://github.com/timcoremans-dev/aigile-harness@${{ inputs.harness-ref }}"
+      - name: aigile check
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          story=$(printf '%s' "$PR_TITLE" | grep -oE '[A-Z][A-Z0-9]*-[0-9]+' | head -n1 || true)
+          aigile check --base "origin/${{ github.base_ref }}" --story "$story" --json aigile-result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: aigile-result, path: aigile-result.json }
+
+  mutation:
+    name: mutation testing (advisory)
+    if: github.event_name == 'pull_request' && inputs.mutation
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
       - uses: actions/checkout@v4
-        with:
-          repository: timcoremans-dev/aigile-harness
-          ref: ${{ inputs.harness-ref }}
-          path: .aigile-harness
       - uses: actions/setup-python@v5
         with: { python-version: "${{ inputs.python-version }}" }
-      - run: pip install --quiet ./.aigile-harness
-      - name: A changed test went red, then green
-        run: python -m aigile_harness.tdd_evidence --base "origin/${{ github.base_ref }}"
+      - run: pip install --quiet -e ".[dev]" mutmut
+      - name: mutmut (paths from [tool.mutmut] in pyproject.toml)
+        run: |
+          mutmut run --max-children 2 || true
+          mutmut export-cicd-stats
+          python -c "import json; s = json.load(open('mutants/mutmut-cicd-stats.json')); print(f\"{s['killed']} of {s['total']} mutants killed, {s['survived']} survived\")" > mutation.txt
+          cat mutation.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: aigile-mutation, path: mutation.txt, if-no-files-found: ignore }
+
+  report:
+    name: quality report
+    needs: [lint, tests, aigile-checks, mutation, dependencies]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }  # the harness tooling itself
+      - run: pip install --quiet "aigile-harness @ git+https://github.com/timcoremans-dev/aigile-harness@${{ inputs.harness-ref }}"
+      - uses: actions/download-artifact@v4
+        with: { pattern: aigile-*, merge-multiple: true }
+        continue-on-error: true
+      - name: Render the report
+        run: |
+          [ -f aigile-result.json ] || echo '{"story": "", "gates": {}}' > aigile-result.json
+          args=""
+          [ -f diff-cover.json ] && args="$args --diff-cover diff-cover.json"
+          [ -f mutation.txt ] && args="$args --mutation mutation.txt"
+          aigile report --result aigile-result.json $args --output report.md \
+            --job "lint=${{ needs.lint.result }}" \
+            --job "tests=${{ needs.tests.result }}" \
+            --job "aigile checks=${{ needs.aigile-checks.result }}" \
+            --job "dependencies (advisory)=${{ needs.dependencies.result }}"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Post or update the PR comment
+        continue-on-error: true  # a fork's PR gets a read-only token; the job summary still has the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq '[.[] | select(.body | startswith("<!-- aigile-quality-report -->"))][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@report.md >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@report.md >/dev/null
+          fi
 
   dependencies:
     name: dependency vulnerabilities (advisory)

@@ -27,6 +27,7 @@ class Run:
     failed: list[str] = field(default_factory=list)  # assertion failures: a real red
     passed: list[str] = field(default_factory=list)
     errored: list[str] = field(default_factory=list)  # setup, import and other errors
+    branch: str = ""  # the branch the run was on, so metrics can count runs per story
 
 
 def check_evidence(runs: list[Run], changed_tests: set[str], changed_src: bool) -> list[str]:
@@ -46,6 +47,16 @@ def check_evidence(runs: list[Run], changed_tests: set[str], changed_src: bool) 
     ):
         return ["No red run: no changed test failed before it passed."]
     return []
+
+
+def red_then_green(runs: list[Run], changed_tests: set[str]) -> list[str]:
+    """Changed tests that failed on an assertion and passed in a later run."""
+    found = []
+    for i, run in enumerate(runs):
+        for test in run.failed:
+            if _file(test) in changed_tests and test not in found and _went_red_then_green(test, runs[i + 1 :]):
+                found.append(test)
+    return found
 
 
 def _file(nodeid: str) -> str:
@@ -97,9 +108,19 @@ def main(argv: list[str] | None = None) -> int:
 # The pytest plugin
 
 
+def _current_branch(root: Path) -> str:
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True, timeout=5
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return out.stdout.strip() if out.returncode == 0 else ""
+
+
 class _Recorder:
-    def __init__(self) -> None:
-        self.run = Run(at=datetime.now(UTC).isoformat(timespec="seconds"))
+    def __init__(self, root: Path) -> None:
+        self.run = Run(at=datetime.now(UTC).isoformat(timespec="seconds"), branch=_current_branch(root))
 
     def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
         if report.passed and report.when == "call":
@@ -128,7 +149,7 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]):  
 
 def pytest_configure(config: pytest.Config) -> None:
     if not hasattr(config, "workerinput"):  # once per session, also under xdist
-        config.pluginmanager.register(_Recorder(), "aigile-tdd-recorder")
+        config.pluginmanager.register(_Recorder(Path(config.rootpath)), "aigile-tdd-recorder")
 
 
 if __name__ == "__main__":
