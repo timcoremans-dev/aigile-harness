@@ -38,7 +38,12 @@ def check_evidence(runs: list[Run], changed_tests: set[str], changed_src: bool) 
     last = runs[-1]
     if last.failed or last.errored:
         return ["The last recorded run is not green: " + ", ".join(last.failed + last.errored)]
-    if not any(_went_red_then_green(test, runs[i + 1 :]) for i, r in enumerate(runs) for test in r.failed if _file(test) in changed_tests):
+    if not any(
+        _went_red_then_green(test, runs[i + 1 :])
+        for i, r in enumerate(runs)
+        for test in r.failed
+        if _file(test) in changed_tests
+    ):
         return ["No red run: no changed test failed before it passed."]
     return []
 
