@@ -1,0 +1,102 @@
+"""The repo layer: what the Copier template puts into a new or an existing project."""
+
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+import yaml
+from copier import run_copy
+
+HARNESS = Path(__file__).resolve().parents[1]
+ANSWERS = {"project_name": "sgm-personal-trainer", "package_name": "sgm"}
+
+
+def render(dst: Path, **answers: object) -> Path:
+    run_copy(str(HARNESS), dst, data={**ANSWERS, **answers}, defaults=True, unsafe=True, vcs_ref="HEAD", quiet=True)
+    return dst
+
+
+@pytest.fixture(scope="module")
+def project(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return render(tmp_path_factory.mktemp("new"))
+
+
+GATE_FILES = [
+    ".aigile/config.toml",
+    ".copier-answers.yml",
+    ".pre-commit-config.yaml",
+    "ruff.toml",
+    "mypy.ini",
+    ".markdownlint-cli2.yaml",
+    ".github/CODEOWNERS",
+    ".github/workflows/aigile-gates.yml",
+    "probity.config.ts",
+    "AIGILE.md",
+    "examples/README.md",
+    "examples/_template.md",
+]
+
+
+@pytest.mark.parametrize("path", GATE_FILES)
+def test_a_new_project_gets_every_gate_file(project: Path, path: str) -> None:
+    assert (project / path).is_file()
+
+
+def test_the_story_key_defaults_to_the_first_word_of_the_project(project: Path) -> None:
+    config = tomllib.loads((project / ".aigile/config.toml").read_text())
+    assert config["project"]["story_key_prefix"] == "SGM"
+
+
+def test_by_default_the_agent_may_merge_once_the_gates_are_green(project: Path) -> None:
+    config = tomllib.loads((project / ".aigile/config.toml").read_text())
+    assert config["merge"]["human_merge_required"] is False
+    assert "the agent may merge" in (project / "AIGILE.md").read_text()
+
+
+def test_a_project_can_require_a_human_merge(tmp_path: Path) -> None:
+    dst = render(tmp_path, human_merge_required=True)
+    assert tomllib.loads((dst / ".aigile/config.toml").read_text())["merge"]["human_merge_required"] is True
+    assert "a human merges every code PR" in (dst / "AIGILE.md").read_text()
+
+
+def test_the_pre_commit_config_is_valid(project: Path) -> None:
+    result = subprocess.run([sys.executable, "-m", "pre_commit", "validate-config", ".pre-commit-config.yaml"], cwd=project, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_ci_calls_the_harness_gates_workflow(project: Path) -> None:
+    workflow = yaml.safe_load((project / ".github/workflows/aigile-gates.yml").read_text())
+    assert workflow["jobs"]["gates"]["uses"].startswith("timcoremans-dev/aigile-harness/.github/workflows/gates.yml@")
+
+
+def test_codeowners_protects_every_gate_file(project: Path) -> None:
+    owned = (project / ".github/CODEOWNERS").read_text()
+    for path in ["/.github/", "/.aigile/config.toml", "/.pre-commit-config.yaml", "/ruff.toml", "/mypy.ini", "/probity.config.ts"]:
+        assert path in owned
+
+
+def test_the_agent_rules_follow_the_source_folder(tmp_path: Path) -> None:
+    dst = render(tmp_path, src_dir="lib")
+    rules = (dst / "probity.config.ts").read_text()
+    assert "files: ['lib/**']" in rules
+    assert "{{" not in rules
+
+
+def test_architecture_rules_are_an_optional_module(project: Path, tmp_path: Path) -> None:
+    assert not (project / ".importlinter").exists()
+    assert "import-linter" not in (project / ".pre-commit-config.yaml").read_text()
+    dst = render(tmp_path, import_linter=True)
+    assert "root_package = sgm" in (dst / ".importlinter").read_text()
+    assert "lint-imports" in (dst / ".pre-commit-config.yaml").read_text()
+    assert "/.importlinter" in (dst / ".github/CODEOWNERS").read_text()
+
+
+def test_applying_to_an_existing_project_keeps_its_own_files(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text("[project]\nname = 'sgm'\n")
+    (tmp_path / "CLAUDE.md").write_text("# SGM\n")
+    render(tmp_path)
+    assert (tmp_path / "pyproject.toml").read_text() == "[project]\nname = 'sgm'\n"
+    assert (tmp_path / "CLAUDE.md").read_text() == "# SGM\n"
+    assert (tmp_path / "AIGILE.md").is_file()

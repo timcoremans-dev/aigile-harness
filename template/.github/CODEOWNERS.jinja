@@ -1,0 +1,14 @@
+# AIgile Harness tamper protection: gate configuration is human-owned.
+# Pair with a branch ruleset that requires code-owner review on main.
+/.github/                    {{ owner }}
+/.aigile/config.toml         {{ owner }}
+/.copier-answers.yml         {{ owner }}
+/.pre-commit-config.yaml     {{ owner }}
+/ruff.toml                   {{ owner }}
+/mypy.ini                    {{ owner }}
+/.markdownlint-cli2.yaml     {{ owner }}
+/probity.config.ts           {{ owner }}
+/.claude/settings.json       {{ owner }}
+{%- if import_linter %}
+/.importlinter               {{ owner }}
+{%- endif %}

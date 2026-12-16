@@ -1,0 +1,47 @@
+# AIgile Harness: one runner for every gate. The agent's hooks, the git hook and CI all
+# run this file, so their results cannot drift apart. Managed by `copier update`.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-added-large-files
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v2.5.0
+    hooks:
+      - id: mypy
+        files: ^{{ src_dir }}/
+  - repo: https://github.com/ducminh-phan/reformat-gherkin
+    rev: v3.0.1
+    hooks:
+      - id: reformat-gherkin
+        files: ^{{ features_dir }}/
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.24.2
+    hooks:
+      - id: markdownlint-cli2
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+{%- if import_linter %}
+  - repo: local
+    hooks:
+      - id: import-linter
+        name: architecture rules (import-linter)
+        entry: lint-imports
+        language: python
+        additional_dependencies: [import-linter]
+        pass_filenames: false
+        files: ^{{ src_dir }}/
+{%- endif %}

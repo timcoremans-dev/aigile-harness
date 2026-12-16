@@ -1,0 +1,70 @@
+# AIgile Harness quality gates, called by consumers' aigile-gates.yml (ADR 0001).
+# Each job is a separate check; make them required checks in the consumer's ruleset.
+name: gates
+
+on:
+  workflow_call:
+    inputs:
+      python-version: { type: string, default: "3.12" }
+      src-dir: { type: string, default: src }
+      tests-dir: { type: string, default: tests }
+      harness-ref: { type: string, default: main }
+    secrets:
+      harness-token:
+        description: Read access to the harness repo while it is private
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint, format, types, gherkin, markdown, secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ inputs.python-version }}" }
+      - run: pip install --quiet pre-commit
+      - name: pre-commit on the whole repo
+        run: pre-commit run --all-files --show-diff-on-failure
+
+  tests:
+    name: unit and BDD tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ inputs.python-version }}" }
+      - run: pip install --quiet -e ".[dev]"
+      - run: python -m pytest -q -p no:aigile_tdd
+
+  tdd-evidence:
+    name: TDD red-run evidence
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with:
+          repository: timcoremans-dev/aigile-harness
+          ref: ${{ inputs.harness-ref }}
+          path: .aigile-harness
+          token: ${{ secrets.harness-token || github.token }}
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ inputs.python-version }}" }
+      - run: pip install --quiet ./.aigile-harness
+      - name: A changed test went red, then green
+        run: python -m aigile_harness.tdd_evidence --base "origin/${{ github.base_ref }}"
+
+  dependencies:
+    name: dependency vulnerabilities (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ inputs.python-version }}" }
+      - run: pip install --quiet pip-audit && pip install --quiet -e . && pip-audit

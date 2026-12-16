@@ -1,0 +1,7 @@
+# AIgile Harness markdown rules. Human-owned.
+config:
+  MD013: false  # line length: prose is wrapped by people, not by the linter
+  MD033: false  # inline HTML is used by Backlog.md section markers
+ignores:
+  - "node_modules/**"
+  - ".venv/**"

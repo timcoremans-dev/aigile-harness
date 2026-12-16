@@ -1,0 +1,52 @@
+# AIgile Harness: the repo layer (ADR 0001). Apply with
+#   copier copy gh:timcoremans-dev/aigile-harness <project>
+# and upgrade later with `copier update`.
+_subdirectory: template
+_min_copier_version: "9.0"
+_answers_file: .copier-answers.yml
+
+project_name:
+  type: str
+  help: Project name, as people say it
+package_name:
+  type: str
+  help: Python package under the source folder (used for the type check)
+  default: "{{ project_name | lower | replace('-', '_') | replace(' ', '_') }}"
+story_key_prefix:
+  type: str
+  help: Story key prefix used in branches, commits and PR titles (e.g. SGM gives SGM-12)
+  default: "{{ project_name.split('-')[0].split(' ')[0] | upper }}"
+python_version:
+  type: str
+  default: "3.12"
+src_dir:
+  type: str
+  default: src
+tests_dir:
+  type: str
+  default: tests
+features_dir:
+  type: str
+  default: features
+human_merge_required:
+  type: bool
+  help: Must a human merge every code PR? (No = the agent merges once all gates are green and the AI review is resolved)
+  default: false
+owner:
+  type: str
+  help: GitHub user or team that owns the gate configuration (CODEOWNERS)
+  default: "@timcoremans-dev"
+harness_ref:
+  type: str
+  help: Version of the harness CI workflow and pytest plugin to use
+  default: main
+
+# Optional modules
+ready_buffer:
+  type: int
+  help: Minimum Ready stories (0 = off)
+  default: 0
+import_linter:
+  type: bool
+  help: Architecture rules as code with import-linter
+  default: false

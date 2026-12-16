@@ -1,0 +1,20 @@
+# AIgile Harness quality gates. The rules live in the harness repo, so they update in one
+# place; this file only calls them. Make every job a required check in the branch ruleset.
+name: aigile-gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    uses: timcoremans-dev/aigile-harness/.github/workflows/gates.yml@{{ harness_ref }}
+    with:
+      python-version: "{{ python_version }}"
+      src-dir: "{{ src_dir }}"
+      tests-dir: "{{ tests_dir }}"
+      harness-ref: "{{ harness_ref }}"

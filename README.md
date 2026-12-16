@@ -29,6 +29,26 @@ truth for scope.
   suppression gate, no shell edits of production code, TDD) for [Probity](https://github.com/nizos/probity).
 - [docs/spikes/0001-tdd-gate.md](docs/spikes/0001-tdd-gate.md): the TDD gate spike.
 
+## Apply the repo layer to a project
+
+```bash
+pipx install copier
+copier copy --trust gh:timcoremans-dev/aigile-harness <project>   # new or existing repo
+copier update --trust                                               # later: pull a newer harness
+pre-commit install                                                  # the git hook runs the same gates
+```
+
+It adds, without touching your own files: `AIGILE.md` (working agreements, import it from
+`CLAUDE.md` with `@AIGILE.md`), `.pre-commit-config.yaml` (one runner for every gate),
+`ruff.toml`, `mypy.ini`, `.markdownlint-cli2.yaml`, `probity.config.ts` (agent rules),
+`.github/CODEOWNERS` (gate files are human-owned), `.github/workflows/aigile-gates.yml`
+(calls this repo's `gates.yml`), `examples/` (example maps) and `.aigile/config.toml`.
+Optional: `.importlinter` for architecture rules.
+
+While this repo is private, consumers need a token with read access to it (secret
+`harness-token`), and this repo's Actions settings must allow access from your other
+repositories.
+
 ## Develop
 
 ```bash

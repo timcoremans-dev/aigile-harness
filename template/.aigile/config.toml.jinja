@@ -1,0 +1,18 @@
+# AIgile Harness settings for {{ project_name }}. Human-owned: the agent may not edit this file.
+[project]
+story_key_prefix = "{{ story_key_prefix }}"
+src_dir = "{{ src_dir }}"
+tests_dir = "{{ tests_dir }}"
+features_dir = "{{ features_dir }}"
+examples_dir = "examples"
+
+[merge]
+human_merge_required = {{ human_merge_required | lower }}
+
+[example_mapping]
+max_rules_before_split = 6
+open_questions_block_gherkin = true
+
+[modules]
+ready_buffer = {{ ready_buffer }}
+import_linter = {{ import_linter | lower }}
