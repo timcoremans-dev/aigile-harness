@@ -13,7 +13,8 @@ const protectGates: Rule = (action) => {
 export default defineConfig({
   rules: [
     protectGates,
-    forbidCommandPattern({ match: /(sed -i|perl -pi|>\s*\S*src\/)/, reason: 'AIgile Harness: edit production code with the edit tools, so the TDD gate sees it.' }),
+    // enforceTdd only judges Write and Edit, so shell writes into src/ must be blocked (live test, spike 0001).
+    forbidCommandPattern({ match: /(sed\s+-i|perl\s+-pi|tee\s+\S*src\/|>\s*\S*src\/|cp\s.*\ssrc\/|mv\s.*\ssrc\/|open\(\s*['"]\S*src\/[^'"]*['"]\s*,\s*['"][wa])/, reason: 'AIgile Harness: edit production code with the edit tools, so the TDD gate sees it.' }),
     {
       files: ['src/**', 'tests/**'],
       rules: [
