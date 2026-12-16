@@ -51,7 +51,7 @@ def main() -> None:
         if builds:
             problems += build_blockers(m)
     if problems:
-        deny(" ".join(problems))
+        deny(" ".join(problems), project, "gherkin")
 
 
 if __name__ == "__main__":

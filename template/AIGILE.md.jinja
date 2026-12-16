@@ -25,7 +25,7 @@ timcoremans-dev/aigile-harness`. Use its skills `example-mapping`, `gherkin-from
 
 ## Rules the agent never breaks
 
-- Never edit gate configuration: `.github/`, `.aigile/config.toml`,
+- Never edit gate configuration: `.github/`, `.aigile/config.toml`, `.aigile/overrides.toml`,
   `.pre-commit-config.yaml`, `ruff.toml`, `mypy.ini`, `probity.config.ts`,
   `.claude/settings.json`. Propose the change to a human instead.
 - Record a PO approval (example map, Gherkin) only when the PO gives it explicitly in the
@@ -34,6 +34,36 @@ timcoremans-dev/aigile-harness`. Use its skills `example-mapping`, `gherkin-from
   never approve a merge on a human's behalf.
 - A suppression (`noqa`, `type: ignore`, `skip`, `xfail`) needs a reason on the same line.
 - An override of any gate needs a human's reason and is logged in the quality report.
+  The agent may draft the entry for the human, but never writes it.
+
+## Escape hatch: overriding a PR gate
+
+The PR gates `suppressions`, `examples` and `tdd-evidence` accept an override in
+`.aigile/overrides.toml`. It is human-owned (CODEOWNERS and the agent's tamper rules), so
+it reaches `main` only through a review. An entry without `reason` or `approved_by` is
+ignored. Every override used is listed in the PR's quality report and counted in
+`aigile metrics`.
+
+```toml
+[[override]]
+gate = "tdd-evidence"          # suppressions, examples or tdd-evidence
+match = ""                     # one finding's subject (file or example id); empty: the whole gate
+reason = "Pure refactor: behaviour covered by existing tests"
+approved_by = "{{ owner | replace('@', '') }}"
+story = "{{ story_key_prefix }}-12"              # for the metrics
+```
+
+Remove the entry once the story is merged. Lint, types, tests and secrets have no
+override: fix the finding, or add a suppression with a reason on the line.
+
+While working, the agent's TDD gate (Probity) blocks instead. If it blocks a step the
+human agrees is right, the human makes that one edit, or tells the agent which rule to
+relax in `probity.config.ts` through a PR.
+
+## Learning loop
+
+Each escaped bug or retro finding becomes a gate, a scenario or a rule, logged in
+`docs/learnings.md` (skill `learning-loop`).
 
 ## Traceability
 

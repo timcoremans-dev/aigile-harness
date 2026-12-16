@@ -20,14 +20,19 @@ truth for scope.
 - **Repo layer** (pre-commit, lint and type settings, CODEOWNERS, folders): a Copier template, which also applies to existing repos and updates with `copier update`.
 - **CI gates and the quality report:** a reusable GitHub workflow in this repo.
 
-## What exists so far
+## The `aigile` command (CI gates, quality report, metrics)
 
-- `src/aigile_harness/tdd_evidence.py`: the red-run evidence for the TDD gate. A pytest
-  plugin records every run in `.aigile/tdd-log.jsonl`; `python -m aigile_harness.tdd_evidence --base origin/main`
-  fails a branch that changes `src/` without a changed test that went red, then green.
-- `templates/probity/probity.config.ts`: the agent-side rules (tamper protection,
-  suppression gate, no shell edits of production code, TDD) for [Probity](https://github.com/nizos/probity).
-- [docs/spikes/0001-tdd-gate.md](docs/spikes/0001-tdd-gate.md): the TDD gate spike.
+`pip install aigile-harness` (from this repo) gives a pytest plugin that records every
+test run in `.aigile/tdd-log.jsonl`, and the `aigile` command:
+
+| Command | What it does |
+| --- | --- |
+| `aigile check --base origin/main` | PR gates: suppressions without a reason and deleted tests; examples of an approved map without a scenario; changed `src/` without a changed test that went red, then green. Honours `.aigile/overrides.toml` |
+| `aigile report --result r.json` | The quality report (gates, evidence, findings, overrides) as markdown |
+| `aigile metrics` | Per story: lead time, test runs, red runs, gate blocks, overrides |
+
+The reusable workflow runs these and posts the report as one sticky PR comment. The
+model behind it, tool-agnostic, is in [docs/model.md](docs/model.md).
 
 ## Install the agent layer (Claude Code plugin)
 
@@ -37,9 +42,9 @@ truth for scope.
 
 | Part | What it does |
 | --- | --- |
-| Skills | `example-mapping` (facilitated session or draft), `gherkin-from-map`, `tdd-cycle` |
+| Skills | `example-mapping` (facilitated session or draft), `gherkin-from-map`, `tdd-cycle`, `learning-loop` |
 | Subagents | personas `business-representative`, `developer`, `tester`; `gherkin-reviewer`; `code-reviewer` |
-| Hooks | Probity rules where the project has `probity.config.ts`; the Gherkin gate (no feature file for a story whose example map is unapproved or has open questions); the project's pre-commit gates after each edit; a session-start summary of maps waiting on the PO |
+| Hooks | Probity rules where the project has `probity.config.ts`; the Gherkin gate (no feature file for a story whose example map is unapproved or has open questions); the project's pre-commit gates after each edit; a session-start summary of maps waiting on the PO. Every block is logged in `.aigile/gate-log.jsonl` |
 | Scripts | `example_map.py`: parse a map, check its gates, draw the post-it board |
 
 The hooks need `python3`, and for Probity `node` and `npx`. They do nothing in a project

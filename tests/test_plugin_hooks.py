@@ -257,3 +257,41 @@ def test_rewriting_a_feature_file_without_its_wip_tags_counts_as_removing_them(t
 def test_writing_new_wip_scenarios_needs_no_gherkin_approval_yet(tmp_path):
     project = project_with(tmp_path, APPROVED)
     assert decision(hook("gherkin_gate.py", write(project, "features/a.feature", WIP_FEATURE), project)) == "allow"
+
+
+def test_a_block_is_written_to_the_gate_log_for_the_metrics(tmp_path):
+    project = project_with(tmp_path, OPEN)
+    subprocess.run(["git", "init", "-q", "-b", "feat/SGM-12-log-a-game", str(project)], check=True)
+    hook("gherkin_gate.py", write(project, "features/games/log.feature", FEATURE), project)
+    lines = (project / ".aigile" / "gate-log.jsonl").read_text().splitlines()
+    entry = json.loads(lines[0])
+    assert len(lines) == 1
+    assert entry["gate"] == "gherkin"
+    assert entry["branch"] == "feat/SGM-12-log-a-game"
+    assert "open question: Q1" in entry["reason"]
+    assert entry["at"]
+
+
+def test_an_allowed_write_leaves_the_gate_log_alone(tmp_path):
+    project = project_with(tmp_path, APPROVED)
+    hook("gherkin_gate.py", write(project, "features/games/log.feature", FEATURE), project)
+    assert not (project / ".aigile" / "gate-log.jsonl").exists()
+
+
+def test_a_probity_block_is_written_to_the_gate_log(tmp_path):
+    (tmp_path / "probity.config.ts").write_text("")
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "npx").write_text(
+        "#!/bin/sh\ncat >/dev/null\n"
+        'echo \'{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"no test first"}}\'\n'
+    )
+    (fake / "npx").chmod(0o755)
+    env = {"CLAUDE_PROJECT_DIR": str(tmp_path), "PATH": f"{fake}:/usr/bin:/bin", "CLAUDE_PLUGIN_ROOT": str(PLUGIN)}
+    result = subprocess.run(
+        ["sh", str(PLUGIN / "hooks" / "probity.sh")], input="{}", capture_output=True, text=True, env=env
+    )
+    assert decision(result) == "deny"
+    entry = json.loads((tmp_path / ".aigile" / "gate-log.jsonl").read_text())
+    assert entry["gate"] == "probity"
+    assert entry["reason"] == "no test first"

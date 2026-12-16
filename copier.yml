@@ -49,3 +49,8 @@ import_linter:
   type: bool
   help: Architecture rules as code with import-linter
   default: false
+
+mutation_testing:
+  type: bool
+  help: Mutation testing (mutmut) on every PR, advisory and slow; set paths in [tool.mutmut]
+  default: false
