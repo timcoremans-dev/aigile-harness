@@ -1,0 +1,10 @@
+{
+  "name": "aigile",
+  "description": "AIgile Harness: example mapping, BDD, TDD and quality gates for agile teams working with AI agents.",
+  "version": "0.2.0",
+  "author": { "name": "timcoremans-dev" },
+  "homepage": "https://github.com/timcoremans-dev/aigile-harness",
+  "repository": "https://github.com/timcoremans-dev/aigile-harness",
+  "license": "MIT",
+  "keywords": ["bdd", "tdd", "example-mapping", "quality-gates", "agile"]
+}

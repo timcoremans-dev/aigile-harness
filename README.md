@@ -29,6 +29,22 @@ truth for scope.
   suppression gate, no shell edits of production code, TDD) for [Probity](https://github.com/nizos/probity).
 - [docs/spikes/0001-tdd-gate.md](docs/spikes/0001-tdd-gate.md): the TDD gate spike.
 
+## Install the agent layer (Claude Code plugin)
+
+```text
+/plugin install aigile --marketplace timcoremans-dev/aigile-harness
+```
+
+| Part | What it does |
+| --- | --- |
+| Skills | `example-mapping` (facilitated session or draft), `gherkin-from-map`, `tdd-cycle` |
+| Subagents | personas `business-representative`, `developer`, `tester`; `gherkin-reviewer`; `code-reviewer` |
+| Hooks | Probity rules where the project has `probity.config.ts`; the Gherkin gate (no feature file for a story whose example map is unapproved or has open questions); the project's pre-commit gates after each edit; a session-start summary of maps waiting on the PO |
+| Scripts | `example_map.py`: parse a map, check its gates, draw the post-it board |
+
+The hooks need `python3`, and for Probity `node` and `npx`. They do nothing in a project
+without the repo layer.
+
 ## Apply the repo layer to a project
 
 ```bash

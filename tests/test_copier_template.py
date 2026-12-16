@@ -62,7 +62,12 @@ def test_a_project_can_require_a_human_merge(tmp_path: Path) -> None:
 
 
 def test_the_pre_commit_config_is_valid(project: Path) -> None:
-    result = subprocess.run([sys.executable, "-m", "pre_commit", "validate-config", ".pre-commit-config.yaml"], cwd=project, capture_output=True, text=True)
+    result = subprocess.run(
+        [sys.executable, "-m", "pre_commit", "validate-config", ".pre-commit-config.yaml"],
+        cwd=project,
+        capture_output=True,
+        text=True,
+    )
     assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -73,7 +78,14 @@ def test_ci_calls_the_harness_gates_workflow(project: Path) -> None:
 
 def test_codeowners_protects_every_gate_file(project: Path) -> None:
     owned = (project / ".github/CODEOWNERS").read_text()
-    for path in ["/.github/", "/.aigile/config.toml", "/.pre-commit-config.yaml", "/ruff.toml", "/mypy.ini", "/probity.config.ts"]:
+    for path in [
+        "/.github/",
+        "/.aigile/config.toml",
+        "/.pre-commit-config.yaml",
+        "/ruff.toml",
+        "/mypy.ini",
+        "/probity.config.ts",
+    ]:
         assert path in owned
 
 
@@ -107,7 +119,22 @@ def test_ci_uses_the_harness_release_the_project_was_copied_from(tmp_path: Path)
 
     harness = tmp_path / "harness"
     shutil.copytree(HARNESS, harness, ignore=shutil.ignore_patterns(".venv", "*.egg-info", "__pycache__"))
-    subprocess.run(["git", "-C", str(harness), "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qam", "x", "--allow-empty"], check=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(harness),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-qam",
+            "x",
+            "--allow-empty",
+        ],
+        check=True,
+    )
     subprocess.run(["git", "-C", str(harness), "tag", "v9.8.7"], check=True)
     dst = tmp_path / "project"
     run_copy(str(harness), dst, data=ANSWERS, defaults=True, unsafe=True, quiet=True)

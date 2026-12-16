@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.0 (unreleased)
+
+- Claude Code plugin `aigile` with its marketplace: skills for example mapping, Gherkin
+  from a map and the TDD cycle; persona, Gherkin-review and code-review subagents; hooks
+  for Probity, the Gherkin gate, pre-commit after each edit and a session-start summary.
+- `example_map.py`: example map parsing, gates (open questions, PO approval, split
+  advice, example-to-scenario coverage) and the post-it board.
+
 ## v0.1.0
 
 - Repo layer as a Copier template: working agreements, one pre-commit runner for every

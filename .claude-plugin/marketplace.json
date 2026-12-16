@@ -1,0 +1,14 @@
+{
+  "name": "aigile-harness",
+  "description": "The AIgile Harness: guardrails for agile teams working with AI agents.",
+  "owner": {
+    "name": "timcoremans-dev"
+  },
+  "plugins": [
+    {
+      "name": "aigile",
+      "source": "./plugin",
+      "description": "AIgile Harness: example mapping, BDD, TDD and quality gates for agile teams working with AI agents."
+    }
+  ]
+}
