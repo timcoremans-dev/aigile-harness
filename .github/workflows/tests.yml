@@ -13,8 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.9" }  # the hooks must run on macOS system Python
+      # The plugin's hooks must run on macOS system Python (3.9); setup-python has no 3.9 for this runner.
+      - uses: astral-sh/setup-uv@v7
+      - run: uv python install 3.9 && dirname "$(uv python find 3.9)" >> "$GITHUB_PATH"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install --quiet -e ".[dev]" ruff
