@@ -51,11 +51,14 @@ Each check took about 1 second.
 - Use **our red-run evidence** for the PR gate.
 - Drop TDD Guard.
 
+## Decided
+
+- TDD blocks while the agent works: Probity's `enforceTdd()`, with its per-session
+  override (Tim, 2026-12-16).
+
 ## Open
 
 - Try `enforceTdd()` live in a Claude Code session on sgm-personal-trainer: false blocks,
   latency and token cost per story.
-- The enforcement matrix says TDD *advises* while working. Probity's `enforceTdd`
-  *blocks* (with a per-session override when you ask for it). Decide which.
 - Whether the red-run log should also record the git state of `src/` per run, to show
   that the red came before the production change.
