@@ -4,6 +4,9 @@
 _subdirectory: template
 _min_copier_version: "9.0"
 _answers_file: .copier-answers.yml
+# Files a project already has stay as they are.
+_skip_if_exists:
+  - .gitignore
 
 project_name:
   type: str

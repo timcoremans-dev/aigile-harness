@@ -140,3 +140,32 @@ def test_ci_uses_the_harness_release_the_project_was_copied_from(tmp_path: Path)
     run_copy(str(harness), dst, data=ANSWERS, defaults=True, unsafe=True, quiet=True)
     workflow = yaml.safe_load((dst / ".github/workflows/aigile-gates.yml").read_text())
     assert workflow["jobs"]["gates"]["uses"].endswith("/gates.yml@v9.8.7")
+
+
+def test_a_project_gets_a_gitignore_unless_it_has_one(project: Path, tmp_path: Path) -> None:
+    assert ".venv/" in (project / ".gitignore").read_text()
+    (tmp_path / ".gitignore").write_text("mine\n")
+    render(tmp_path)
+    assert (tmp_path / ".gitignore").read_text() == "mine\n"
+
+
+def test_the_hooks_read_the_rendered_settings_on_python_3_9(project: Path) -> None:
+    import json
+    import shutil
+
+    python39 = shutil.which("python3.9")
+    if not python39:
+        pytest.skip("reason: python3.9 is not installed here; CI installs it")
+    (project / "examples").mkdir(exist_ok=True)
+    payload = {
+        "tool_name": "Write",
+        "tool_input": {"file_path": str(project / "features/a.feature"), "content": "@SGM-1"},
+    }
+    result = subprocess.run(
+        [python39, str(HARNESS / "plugin/hooks/gherkin_gate.py")],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        env={"CLAUDE_PROJECT_DIR": str(project), "PATH": "/usr/bin:/bin"},
+    )
+    assert "SGM-1 has no example map" in result.stdout, result.stderr

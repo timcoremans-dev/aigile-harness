@@ -11,6 +11,10 @@ green (`.aigile/tdd-log.jsonl`, written by the pytest plugin). Work so both are 
 
 ## Outer loop: the scenario
 
+Precondition: the PO approved the story's Gherkin (`gherkin_approved_by` in its example
+map). Without it, removing `@wip` is blocked: go back to `gherkin-from-map`.
+
+
 1. Pick one `@wip` scenario of the story. Remove its `@wip` and run it: it must fail.
 2. Drive it green with inner loops. Then the next scenario.
 

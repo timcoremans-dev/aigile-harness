@@ -55,7 +55,8 @@ the PO confirms it.
 
 ## Approval
 
-Only the PO approves. When they say so explicitly, set `status: approved` and
-`approved_by: <their name, as they gave it>` in the front matter. Never set these on
-your own, and never treat "looks fine but …" as approval. The Gherkin gate refuses
+Only the PO approves; you record it. When they approve the map explicitly in this
+conversation, set `status: approved` and `approved_by: <their name, as they gave it>` in
+the front matter. Never infer an approval, and never treat "looks fine but …" as one.
+The record reaches `main` in a specification PR the PO sees, so git shows who approved. The Gherkin gate refuses
 feature files for a story whose map is not approved or still has open questions.
