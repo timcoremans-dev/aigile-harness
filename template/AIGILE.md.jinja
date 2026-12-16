@@ -14,7 +14,8 @@ timcoremans-dev/aigile-harness`. Use its skills `example-mapping`, `gherkin-from
    approves the map.
 3. **Gherkin** in `{{ features_dir }}/<capability>/<behaviour>.feature`: a living specification by
    capability, never by story. Each new or changed scenario carries `@{{ story_key_prefix }}-n`, the
-   example IDs it covers and `@wip`. The PO approves the diff; it merges on its own PR.
+   example IDs it covers and `@wip`. The PO approves the diff (`gherkin_approved_by` in
+   the map); it merges on its own PR. No scenario loses its `@wip` before that approval.
 4. **Plan**, with an ADR in `docs/adr/` when the architecture changes.
 5. **TDD**: one failing test at a time, run it, then the minimum code. After an import
    error, write a stub first, run again for an assertion failure, then implement.
@@ -27,7 +28,10 @@ timcoremans-dev/aigile-harness`. Use its skills `example-mapping`, `gherkin-from
 - Never edit gate configuration: `.github/`, `.aigile/config.toml`,
   `.pre-commit-config.yaml`, `ruff.toml`, `mypy.ini`, `probity.config.ts`,
   `.claude/settings.json`. Propose the change to a human instead.
-- Never record a human approval (example map, Gherkin, merge).
+- Record a PO approval (example map, Gherkin) only when the PO gives it explicitly in the
+  conversation: `approved_by` or `gherkin_approved_by` in the map, with their name. It
+  reaches `main` through a specification PR the PO sees. Never infer an approval, and
+  never approve a merge on a human's behalf.
 - A suppression (`noqa`, `type: ignore`, `skip`, `xfail`) needs a reason on the same line.
 - An override of any gate needs a human's reason and is logged in the quality report.
 

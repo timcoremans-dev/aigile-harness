@@ -9,6 +9,9 @@
   block when a gate crashes instead of letting the write through; the tamper rule no
   longer blocks reading gate files; plural wording; the board ends with a newline; the
   template adds a `.gitignore` (kept if the project has one) and setup notes.
+- Approvals: the agent records the PO's explicit approval of the map (`approved_by`)
+  and of the Gherkin (`gherkin_approved_by`); git shows who approved. The Gherkin gate
+  now also blocks building a scenario (removing `@wip`) before the Gherkin is approved.
 - `example_map.py`: example map parsing, gates (open questions, PO approval, split
   advice, example-to-scenario coverage) and the post-it board.
 

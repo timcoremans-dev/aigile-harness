@@ -11,7 +11,8 @@ def main() -> None:
     conf = settings(project)
     lines = [
         "AIgile Harness is active. Follow AIGILE.md: example map, then Gherkin, then one failing test at a time.",
-        "Gate configuration is human-owned; never record a human approval.",
+        "Gate configuration is human-owned. Record a PO approval only when the PO gives it explicitly",
+        "in this conversation, with their name; never infer it.",
     ]
     maps = sorted((project / conf["examples_dir"]).glob("*.md")) if (project / conf["examples_dir"]).is_dir() else []
     notes = []

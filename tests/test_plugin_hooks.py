@@ -213,3 +213,47 @@ def test_several_open_questions_are_named_in_the_plural(tmp_path):
     project = project_with(tmp_path, OPEN.replace("## Questions\n\n", "## Questions\n\n- [ ] **Q2:** r\n"))
     result = hook("gherkin_gate.py", write(project, "features/a.feature", FEATURE), project)
     assert "2 open questions: Q2, Q1. Answer them before writing Gherkin." in result.stdout
+
+
+# Starting TDD on a scenario (removing its @wip) needs the PO's approval of the Gherkin.
+
+WIP_FEATURE = "Feature: Games\n\n  @SGM-12 @wip @ex-SGM-12-R1-E1\n  Scenario: a game\n    Given x\n"
+BUILT_FEATURE = WIP_FEATURE.replace(" @wip", "")
+
+
+def edit(project: Path, path: str, old: str, new: str) -> dict:
+    return {
+        "tool_name": "Edit",
+        "tool_input": {"file_path": str(project / path), "old_string": old, "new_string": new},
+    }
+
+
+def test_removing_wip_before_the_po_approved_the_gherkin_is_blocked(tmp_path):
+    project = project_with(tmp_path, APPROVED)
+    (project / "features").mkdir()
+    (project / "features/a.feature").write_text(WIP_FEATURE)
+    result = hook("gherkin_gate.py", edit(project, "features/a.feature", "@SGM-12 @wip", "@SGM-12"), project)
+    assert decision(result) == "deny"
+    assert "Gherkin for SGM-12 is not approved by the PO yet" in result.stdout
+
+
+def test_removing_wip_after_the_po_approved_the_gherkin_is_allowed(tmp_path):
+    project = project_with(
+        tmp_path, APPROVED.replace("approved_by: Tim\n", "approved_by: Tim\ngherkin_approved_by: Tim\n")
+    )
+    (project / "features").mkdir()
+    (project / "features/a.feature").write_text(WIP_FEATURE)
+    result = hook("gherkin_gate.py", edit(project, "features/a.feature", "@SGM-12 @wip", "@SGM-12"), project)
+    assert decision(result) == "allow"
+
+
+def test_rewriting_a_feature_file_without_its_wip_tags_counts_as_removing_them(tmp_path):
+    project = project_with(tmp_path, APPROVED)
+    (project / "features").mkdir()
+    (project / "features/a.feature").write_text(WIP_FEATURE)
+    assert decision(hook("gherkin_gate.py", write(project, "features/a.feature", BUILT_FEATURE), project)) == "deny"
+
+
+def test_writing_new_wip_scenarios_needs_no_gherkin_approval_yet(tmp_path):
+    project = project_with(tmp_path, APPROVED)
+    assert decision(hook("gherkin_gate.py", write(project, "features/a.feature", WIP_FEATURE), project)) == "allow"

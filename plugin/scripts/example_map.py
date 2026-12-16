@@ -45,6 +45,7 @@ class ExampleMap:
     title: str
     status: str
     approved_by: str
+    gherkin_approved_by: str = ""
     rules: list[Rule] = field(default_factory=list)
     questions: list[Question] = field(default_factory=list)
     assumptions: list[str] = field(default_factory=list)
@@ -65,7 +66,9 @@ def parse(text: str) -> ExampleMap:
         text = text[m.end() :]
     story = front.get("story", "")
     title = ""
-    result = ExampleMap(story, title, front.get("status", "draft"), front.get("approved_by", ""))
+    result = ExampleMap(
+        story, title, front.get("status", "draft"), front.get("approved_by", ""), front.get("gherkin_approved_by", "")
+    )
     section = ""
     for line in text.splitlines():
         if line.startswith("# ") and not result.title:
@@ -96,6 +99,13 @@ def gherkin_blockers(m: ExampleMap) -> list[str]:
     if m.status != "approved" or not m.approved_by:
         problems.append(f"{m.story} is not approved by the PO yet (status: {m.status}).")
     return problems
+
+
+def build_blockers(m: ExampleMap) -> list[str]:
+    """Reasons why the story's scenarios may not be built yet (their @wip removed)."""
+    if not m.gherkin_approved_by:
+        return [f"Gherkin for {m.story} is not approved by the PO yet: show the PO the feature diff first."]
+    return []
 
 
 def advice(m: ExampleMap) -> list[str]:

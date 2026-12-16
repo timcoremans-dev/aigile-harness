@@ -24,6 +24,7 @@ Preconditions (the Gherkin gate enforces them): `examples/<KEY>-<n>.md` exists, 
 5. **Review.** Call the `gherkin-reviewer` subagent with the story key and the changed
    files. Apply the findings you agree with; list the rejected ones and why.
 6. **Approval.** Show the PO the diff of the feature files. Only an explicit "approve"
-   counts. Then commit only the feature files and the map as
+   counts. Record it as `gherkin_approved_by: <their name>` in the map's front matter;
+   until then no scenario may lose its `@wip` (the Gherkin gate blocks it). Then commit only the feature files and the map as
    `docs(<KEY>-<n>): acceptance scenarios for …` on its own branch and PR, so `main`
    always holds the full agreed specification.
